@@ -50,7 +50,7 @@ pro time
 
 ; change mixed layer depth to use Nan
 
-; correlation coefficients of hoffmuller plots - lower resolution.
+; wind stress plots and correlations
   
 ; *****************
 
@@ -519,7 +519,7 @@ navy=intarr(nexp)
 navy(*)=[20,20,20,20,20,20,20,20,20,20,20,20]
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;;;;;;;;;;;;No more NEXP edits needed beyond here ;;;;;;;;;;;;
+;;;;;;;;;;;;;No more NEXP edits needed after here ;;;;;;;;;;;;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 nexp2=total(torder ne -1)
@@ -5549,7 +5549,16 @@ endif  ; end do_scatt_all
 if (do_hoff_plots eq 1) then begin
 
 tvlct,r_39,g_39,b_39
-   
+
+;nyl=36
+;ndatesl=54
+
+;nyl=18
+;ndatesl=27
+
+nyl=9
+ndatesl=12
+
 ; Temp grads Hoffmuller plot
 
 for e=0,nexp-1 do begin
@@ -5558,35 +5567,39 @@ if (readfile(0,e) eq 1 or readfile_o(0,e) eq 1) then begin
    nhoff=23
    hoffnames=strarr(nhoff)
    hoffnames(*)='x'
-   if (do_clims eq 1) then hoffnames(0)='temp'
-   if (do_precip eq 1) then hoffnames(1)='prec'
-   if (do_readlsm eq 1) then hoffnames(2)='mask'
-   if (do_ocean eq 1) then hoffnames(3)='mixd'
-   if (do_precip eq 1) then hoffnames(4)='mprec'
-   if (do_readlsm eq 1 and do_precip eq 1) then hoffnames(5)='cont'
-   if (do_evap eq 1) then hoffnames(6)='evap'
-   if (do_precip eq 1 and do_evap eq 1) then hoffnames(7)='pme'
-   if (do_mfc eq 1) then hoffnames(8)='mfcm'
-   if (do_mfc eq 1) then hoffnames(9)='mfce'
-   if (do_hf eq 1) then hoffnames(10)='htra'
-   if (do_hf eq 1) then hoffnames(11)='otra'
-   if (do_hf eq 1) then hoffnames(12)='atra'
-   if (do_precip eq 1) then hoffnames(13)='precs'
-   if (do_precip eq 1) then hoffnames(14)='preca'   
-   if (do_readlsm eq 1) then hoffnames(15)='masks'
-   if (do_readlsm eq 1) then hoffnames(16)='maska'
-   if (do_readlsm eq 1) then hoffnames(17)='maskan'
-   if (do_merid eq 1) then hoffnames(18)='merid'
-   if (do_ocean eq 1) then hoffnames(19)='mixds'
-   if (do_density eq 1) then hoffnames(20)='dens'
-   if (do_density eq 1) then hoffnames(21)='sali'
-   if (do_ocean eq 1) then hoffnames(22)='salfx'
+   if (do_clims eq 1) then hoffnames(0)='temp' ; temperature
+   if (do_precip eq 1) then hoffnames(1)='prec' ; precipitation
+   if (do_readlsm eq 1) then hoffnames(2)='mask' ; land-sea mask
+   if (do_ocean eq 1) then hoffnames(3)='mixd' ; mixed-layer depth
+   if (do_precip eq 1) then hoffnames(4)='mprec' ; precipitation (ocean-weighted)
+   if (do_readlsm eq 1 and do_precip eq 1) then hoffnames(5)='cont' ; land-sea mask continuity
+   if (do_evap eq 1) then hoffnames(6)='evap' ; evaporation
+   if (do_precip eq 1 and do_evap eq 1) then hoffnames(7)='pme' ; precip minus evap
+   if (do_mfc eq 1) then hoffnames(8)='mfcm' ; moisture-flux-conv mean flow
+   if (do_mfc eq 1) then hoffnames(9)='mfce' ; moisture-flux-conv mean eddies
+   if (do_hf eq 1) then hoffnames(10)='htra' ; total heat transport
+   if (do_hf eq 1) then hoffnames(11)='otra' ; ocean heat transport
+   if (do_hf eq 1) then hoffnames(12)='atra' ; atmospheric heat transport
+   if (do_precip eq 1) then hoffnames(13)='precs' ; symmetric precip
+   if (do_precip eq 1) then hoffnames(14)='preca' ; asymmetric precip   
+   if (do_readlsm eq 1) then hoffnames(15)='masks' ; symmetric land-sea mask
+   if (do_readlsm eq 1) then hoffnames(16)='maska' ; asymmetric land-sea mask
+   if (do_readlsm eq 1) then hoffnames(17)='maskan' ; asymmetric land-sea mask *-1
+   if (do_merid eq 1) then hoffnames(18)='merid' ; maximum meridional stream function
+   if (do_ocean eq 1) then hoffnames(19)='mixds' ; mixed-layer depth
+   if (do_density eq 1) then hoffnames(20)='dens' ; density
+   if (do_density eq 1) then hoffnames(21)='sali' ; salinity
+   if (do_ocean eq 1) then hoffnames(22)='salfx' ; surface salinity flux
 
    
 if (do_hoff_scatt eq 1) then begin
 nhoffscatt=3
+latsvar=fltarr(ny,ndates)
+latsvarl=fltarr(nyl,ndatesl)
 hoffscattvarx=fltarr(ny,ndates,nhoffscatt)
 hoffscattvary=fltarr(ny,ndates,nhoffscatt)
+hoffscattvarxl=fltarr(nyl,ndatesl,nhoffscatt)
+hoffscattvaryl=fltarr(nyl,ndatesl,nhoffscatt)
 hoffscattlabx=strarr(nhoffscatt)
 hoffscattmaxx=fltarr(nhoffscatt)
 hoffscattminx=fltarr(nhoffscatt)
@@ -5619,8 +5632,6 @@ bbname=strarr(nbb)
 bbname(*)=['abs','anom']
 
 for bb=0,1 do begin
-
-device,filename='grads_time_'+hoffnames(v)+'_'+exproot(0,e)+'_'+bbname(bb)+'.eps',/encapsulate,/color,set_font='Helvetica',xsize=7,ysize=5,/inches
 
 if (bb eq 0) then tvlct,r_39,g_39,b_39
 if (bb eq 1) then tvlct,r_anom,g_anom,b_anom
@@ -5677,7 +5688,7 @@ myvar=(masks_zon(*,*)*precipl_zon_tmean(*,*,e))+((1-masks_zon(*,*))*precipo_zon_
 ;myvar=precipl_zon(*,*,e)
 ; preco:
 ;myvar=precipo_zon(*,*,e)
-xlab='Zonal mean precipitation [mm/day]'
+xlab='Zonal mean precipitation (ocean-weighted) [mm/day]'
 mytickv=[0,2,4,6,8,10]
 endif
 if (bb eq 1) then begin
@@ -5685,7 +5696,7 @@ nlevv=12
 maxv=2.2
 minv=-2.2
 myvar=(masks_zon(*,*)*precipl_zon_tmean(*,*,e))+((1-masks_zon(*,*))*precipo_zon_tmean(*,*,e))-precip_zon_tmean(*,*,e)
-xlab='Zonal mean precipitation anomaly [mm/day]'
+xlab='Zonal mean precipitation (ocean-weighted) anomaly [mm/day]'
 mytickv=[-2,0,2]
 endif
 endif
@@ -6085,7 +6096,7 @@ nlevv=12
 maxv=1
 minv=-1
 myvar=reverse(salfx_zonmean(*,*,e))
-xlab='Surface water flux [m G s-1]'
+xlab='Surface salinity flux [m G s-1]'
 mytickv=[-1,0,1]
 endif
 if (bb eq 1) then begin
@@ -6093,16 +6104,23 @@ nlevv=12
 maxv=1
 minv=-1
 myvar=reverse(salfx_zonmean(*,*,e)-salfx_zonmean_tmean(*,*,e))
-xlab='Salinity flux anomaly[m G s-1]'
+xlab='Surface salinity flux anomaly[m G s-1]'
 mytickv=[-1,0,1]
 endif
 endif
+
+
+nxia=size(mylats)
+nxi=nxia(1)
+regrid_arr,myvar,nxi,ndates,mylats,dates2,myvarl,nyl,ndatesl,mylatsl,dates2l
+
 
 if (do_hoff_scatt eq 1) then begin
 for h=0,nhoffscatt-1 do begin
   if (v eq hoffscattnx(h)) then begin
     if ( (bb eq 0 and hoffscattnx(h) lt 0) or (bb eq 1 and hoffscattnx(h) gt 0)) then begin 
       hoffscattvarx(*,*,h)=myvar
+      hoffscattvarxl(*,*,h)=myvarl
       hoffscattlabx(h)=xlab
       hoffscattmaxx(h)=maxv
       hoffscattminx(h)=minv
@@ -6111,13 +6129,22 @@ for h=0,nhoffscatt-1 do begin
   if (v eq hoffscattny(h)) then begin
     if ( (bb eq 0 and hoffscattny(h) lt 0) or (bb eq 1 and hoffscattny(h) gt 0)) then begin         
       hoffscattvary(*,*,h)=myvar
+      hoffscattvaryl(*,*,h)=myvarl
       hoffscattlaby(h)=xlab
       hoffscattmaxy(h)=maxv
       hoffscattminy(h)=minv      
     endif
   endif
 endfor
+for d=0,ndates-1 do begin
+latsvar(*,d)=mylats
+endfor
+for d=0,ndatesl-1 do begin
+latsvarl(*,d)=mylatsl
+endfor
 endif
+
+
 
 
 a=size(mytickv)
@@ -6134,6 +6161,8 @@ colvect=[colvect,ncol-1]
 topbar=ymin+(ymax-ymin)*33.0/35.0
 dtopbar=(ymax-ymin)*0.6/35.0
 
+
+device,filename='grads_time_'+hoffnames(v)+'_'+exproot(0,e)+'_'+bbname(bb)+'.eps',/encapsulate,/color,set_font='Helvetica',xsize=7,ysize=5,/inches
 
 contour,transpose(myvar),dates2,mylats,yrange=[ymin,ymax],xrange=[xmin,xmax],xtitle='Myrs BP',ytitle='Latitude',ystyle=1,xstyle=1,/cell_fill,levels=mylevsv,position=[0.1,0.25,0.95,0.95],c_colors=colvect
 if (bb eq 1) then begin
@@ -6198,9 +6227,17 @@ contour,mybarv,mybarv(*,0),[0,1],levels=[0],/overplot
 endif
 xyouts,minv+0.5*(maxv-minv),-1.5,xlab,align=0.5
 
-
-
 device,/close
+
+;  Low res version
+device,filename='grads_time_'+hoffnames(v)+'_'+exproot(0,e)+'_'+bbname(bb)+'_lr.eps',/encapsulate,/color,set_font='Helvetica',xsize=7,ysize=5,/inches
+
+contour,transpose(myvarl),dates2l,mylatsl,yrange=[ymin,ymax],xrange=[xmin,xmax],xtitle='Myrs BP',ytitle='Latitude',ystyle=1,xstyle=1,/cell_fill,levels=mylevsv,position=[0.1,0.25,0.95,0.95],c_colors=colvect
+if (bb eq 1) then begin
+contour,transpose(myvarl),dates2l,mylatsl,levels=[0],/overplot
+endif
+device,/close
+
 
 
 endfor                          ; end bb
@@ -6218,17 +6255,25 @@ for ss=0,nhoffscatt-1 do begin
 
 print,'plotting: ',hoffscattname(ss)
    
-device,filename='hoffscatt_'+hoffscattname(ss)+'_'+exproot(0,e)+'.eps',/encapsulate,/color,set_font='Helvetica',xsize=14,ysize=12
-
 xmin=hoffscattminx(ss)
 xmax=hoffscattmaxx(ss)
 ymin=hoffscattminy(ss)
 ymax=hoffscattmaxy(ss)
 
+
 thisxref=reform(hoffscattvarx(*,*,ss),ny*ndates)
 thisyref=reform(hoffscattvary(*,*,ss),ny*ndates)
 thisx=hoffscattvarx(*,*,ss)
 thisy=hoffscattvary(*,*,ss)
+
+thisxrefl=reform(hoffscattvarxl(*,*,ss),nyl*ndatesl)
+thisyrefl=reform(hoffscattvaryl(*,*,ss),nyl*ndatesl)
+thisxl=hoffscattvarxl(*,*,ss)
+thisyl=hoffscattvaryl(*,*,ss)
+
+latsvarref=reform(latsvar(*,*),ny*ndates)
+latsvarrefl=reform(latsvarl(*,*),nyl*ndatesl)
+
 thisxtitle=hoffscattlabx(ss)
 thisytitle=hoffscattlaby(ss)
 myformat='(F5.2)'
@@ -6243,6 +6288,12 @@ print,myscattsigma
 mycorrelate=correlate(thisxref(where(finite(thisyref*thisxref))),thisyref(where(finite(thisyref*thisxref))))
 print,mycorrelate
 
+myscattresultl=linfit( thisxrefl(where(finite(thisyrefl*thisxrefl))),thisyrefl(where(finite(thisyrefl*thisxrefl))),sigma=myscattsigmal)
+mycorrelatel=correlate(thisxrefl(where(finite(thisyrefl*thisxrefl))),thisyrefl(where(finite(thisyrefl*thisxrefl))))
+
+myscattresultlhl=linfit( thisxrefl(where(finite(thisyrefl*thisxrefl) and abs(latsvarrefl) gt 50.0)),thisyrefl(where(finite(thisyrefl*thisxrefl) and abs(latsvarrefl) gt 50.0)),sigma=myscattsigmal)
+mycorrelatelhl=correlate(thisxrefl(where(finite(thisyrefl*thisxrefl) and abs(latsvarrefl) gt 50.0)),thisyrefl(where(finite(thisyrefl*thisxrefl) and abs(latsvarrefl) gt 50.0)))
+
 ;myscattresult2=linfit(thisx(where(dates2 le begpan or dates2 ge endpan)),thisy(where(dates2 le begpan or dates2 ge endpan)),sigma=myscattsigma2)
 ;print,'myscattresult2:',myscattresult2(1)
 ;print,myscattsigma2
@@ -6255,6 +6306,8 @@ sx1=xmin+0.1*(xmax-xmin)
 sx2=xmin+0.13*(xmax-xmin)
 ddx1=0.02*(xmax-xmin)
 ddy1=0.02*(ymax-ymin)
+
+device,filename='hoffscatt_'+hoffscattname(ss)+'_'+exproot(0,e)+'.eps',/encapsulate,/color,set_font='Helvetica',xsize=14,ysize=12
 
 ; setup
 plot,thisxref,thisyref,yrange=[ymin,ymax],xrange=[xmin,xmax],xtitle=thisxtitle,ytitle=thisytitle,ystyle=1,xstyle=1,/nodata
@@ -6293,7 +6346,6 @@ endif
 ;xyouts,thisx(n)+ddx1,thisy(n)+ddy1,color=mycol,dates2(n),size=0.2
 
 
-
 if (n eq 0 and yy eq 0) then begin
 plots,+sx1,sy,color=mycol,psym=8,symsize=ssize
 xyouts,+sx2,sy-ddy,color=0,'0 Ma'
@@ -6330,6 +6382,52 @@ endif
 
 device,/close
 
+
+
+; LOW-RES version
+
+device,filename='hoffscatt_'+hoffscattname(ss)+'_'+exproot(0,e)+'_lr.eps',/encapsulate,/color,set_font='Helvetica',xsize=14,ysize=12
+
+; setup
+plot,thisxrefl,thisyrefl,yrange=[ymin,ymax],xrange=[xmin,xmax],xtitle=thisxtitle,ytitle=thisytitle,ystyle=1,xstyle=1,/nodata
+
+if (ss ne 1) then begin
+; line best fit
+oplot,[xmin,xmax],[myscattresultl(0)+xmin*myscattresultl(1),myscattresultl(0)+xmax*myscattresultl(1)],linestyle=0
+; display gradient
+xyouts,xmin+(xmax-xmin)*0.1,ymin+(ymax-ymin)*0.9,'r='+strtrim(string(mycorrelatel,format=myformat),2),size=0.5
+endif else begin
+oplot,[xmin,xmax],[myscattresultlhl(0)+xmin*myscattresultlhl(1),myscattresultlhl(0)+xmax*myscattresultlhl(1)],linestyle=0
+; display gradient
+xyouts,xmin+(xmax-xmin)*0.1,ymin+(ymax-ymin)*0.9,'r='+strtrim(string(mycorrelatelhl,format=myformat),2),size=0.5
+endelse
+
+
+for n=0,ndatesl-1 do begin
+for yy=0,nyl-1 do begin
+   
+x=n-nstart
+xx=ndatesl-nstart
+mycol=(x)*250.0/(xx-1)
+
+if (ss ne 1) then begin
+   plots,thisxl(yy,n),thisyl(yy,n),psym=8,symsize=ssize,color=mycol
+endif else begin
+   if latsvarl(yy,n) gt 50.0 then begin
+   plots,thisxl(yy,n),thisyl(yy,n),psym=8,symsize=ssize,color=mycol
+   endif   
+endelse
+
+endfor
+endfor
+
+device,/close
+
+
+
+
+
+
 endfor                          ; end nscatt
 
 endif                           ; end do_hoff_scatt
@@ -6338,7 +6436,7 @@ endif                           ; end if readfile
 endfor                          ; end nexp
 
 
-endif ; end do_hoffplot
+endif ; end do_hoff_plot
 
 
 
@@ -6890,3 +6988,33 @@ endif
 stop
 
 end
+
+
+
+PRO regrid_arr,ari,nxi,nyi,xi,yi,aro,nxo,nyo,xo,yo
+
+; start at 0 Ma and North pole
+  
+  nxs=floor(nxi/nxo)
+  nys=floor(nyi/nyo)
+
+;  print,'nxs and nys:'
+;  print,nxs,nys  
+
+  aro=fltarr(nxo,nyo)
+  xo=fltarr(nxo)
+  yo=fltarr(nyo)
+  
+  for x=0,nxo-1 do begin
+     for y=0,nyo-1 do begin
+        aro(x,y)=mean( ari( x*nxs:(x+1)*nxs-1 , y*nys:(y+1)*nys-1) ,/nan)        
+     endfor
+     xo(x)=mean(xi(x*nxs:(x+1)*nxs-1))
+  endfor
+  for y=0,nyo-1 do begin
+    yo(y)=mean(yi(y*nys:(y+1)*nys-1))
+  endfor
+  
+
+RETURN
+END
