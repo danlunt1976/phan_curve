@@ -50,7 +50,11 @@ pro time
 
 ; change mixed layer depth to use Nan
 
-; wind stress plots and correlations
+; wind stress plots and correlations a la Peking
+
+; break down surface water flux into components P-E, runoff
+
+; point-point MDC
   
 ; *****************
 
@@ -86,7 +90,7 @@ do_greg=0 ; read gregory data
   do_greg_plot=0 ; , mke gregory plots (requires do_greg and do_clims)
 
 ;means
-do_clims=0 ; read in model temperature output
+do_clims=1 ; read in model temperature output
   read_all_clims=0        ; if 0 [0=default] then only read in more recent simulations 
            ;   (e.g. tfke,tfks), for speed
 do_readbounds=1 ; read in mask and ice
@@ -251,7 +255,7 @@ readfile(*,4:5)=1 ; tfke and tkfs
 ;readfile(*,9)=1   ; add this back if Valdes (2021) Scotese_02 needed.
 ;readfile(*,10)=1   ; add this back if Scotese_noco2 needed.
 ;readfile(*,5)=1              ; just tuned runs tfks
-;readfile(*,11)=1 ; just constant CO2 and solar (Scotese_noco2 new)   
+;readfile(*,11)=1 ; just constant CO2 and solar (Scotese_noco2 new xqej)   
 ;;;;;;;; *******************************
 ; missing tfks files
 ;tfks_missing=[21,49,51]-1
@@ -261,16 +265,22 @@ endelse
 
  ; does ocean data exist for this simulation?
 readfile_o=intarr(ndates,nexp)
+readfile_os=intarr(ndates,nexp) ; salinity flux
 if (read_all_clims eq 1) then begin
 readfile_o(*,*)=1
-readfile_o(*,6)=0 ; tflm for Shufeng no longer stored
+readfile_os(*,*)=1
+readfile_o(*,6)=0 ; tflm for Shufeng no longer store
+readfile_os(*,6)=0 ; tflm for Shufeng no longer stored
 endif else begin
 ;readfile_o(*,4)=1          ; tfke
 ;readfile_o(*,5)=1          ; tfks
 readfile_o(*,4:5)=1          ; tfke and tkfs
+readfile_os(*,4:5)=1          ; tfke and tkfs
+readfile_o(*,6)=0 ; tflm for Shufeng no longer stored
 ;readfile_o(*,9)=1   ; Scotese_02
 ;readfile_o(*,10)=1 ; Scotese_noco2
-;readfile_o(*,11)=1 ; Scotese_noco2 new
+;readfile_o(*,11)=1              ; Scotese_noco2 new xqej
+readfile_os(*,11)=0
 endelse
 
 
@@ -287,7 +297,7 @@ readtype(*,7)=1
 readtype(*,8)=1
 readtype(*,9)=1
 readtype(*,10)=1
-readtype(*,11)=0
+readtype(*,11)=1 ; was 0
 ;;;;;;;; *******************************
 ;readtype([20,48,50],5)=0
 ;;;;;;;; *******************************
@@ -1807,9 +1817,11 @@ print,readtype(n,e),n,data_filename
 id1=ncdf_open(data_filename)
 ncdf_varget,id1,'mixLyrDpth_mm_uo',dummy
 mixed(0:nxmax-1,0:nymax-1,n,e)=dummy
+if (readfile_os(n,e) eq 1) then begin
 ncdf_varget,id1,'srfSalFlux_mm_uo',dummy
 dummy[where(dummy gt 1e10)]=!VALUES.F_NAN
 salfx(0:nxmax-1,0:nymax-1,n,e)=-1*dummy
+endif
 
 ;print,'i am here',e,n
 if (done_latso eq 0) then begin
@@ -5593,7 +5605,7 @@ if (readfile(0,e) eq 1 or readfile_o(0,e) eq 1) then begin
 
    
 if (do_hoff_scatt eq 1) then begin
-nhoffscatt=3
+nhoffscatt=6
 latsvar=fltarr(ny,ndates)
 latsvarl=fltarr(nyl,ndatesl)
 hoffscattvarx=fltarr(ny,ndates,nhoffscatt)
@@ -5608,8 +5620,8 @@ hoffscattmaxy=fltarr(nhoffscatt)
 hoffscattminy=fltarr(nhoffscatt)
 hoffscattnx=intarr(nhoffscatt)
 hoffscattny=intarr(nhoffscatt)
-hoffscattnx(*)=[17,22,16]
-hoffscattny(*)=[14,3,17]
+hoffscattnx(*)=[17,22,21,21,20,16]
+hoffscattny(*)=[14,3,3,22,22,17]
 hoffscattname=strarr(nhoffscatt)
 for h=0,nhoffscatt-1 do begin
 hoffscattname(h)=hoffnames(hoffscattnx(h))+'-'+hoffnames(hoffscattny(h))
@@ -6249,7 +6261,8 @@ tvlct,r_39,g_39,b_39
 
 if (do_hoff_scatt eq 1) then begin
 
-ssize=0.2
+hsize=0.2
+hsizelr=1.0
 
 for ss=0,nhoffscatt-1 do begin
 
@@ -6336,7 +6349,7 @@ xx=ndates-nstart
 mycol=(x)*250.0/(xx-1)
 ;mycol=0
 
-plots,thisx(yy,n),thisy(yy,n),psym=8,symsize=ssize,color=mycol
+plots,thisx(yy,n),thisy(yy,n),psym=8,symsize=hsize,color=mycol
 if (ss eq -1) then begin
 if (dates2(n) gt begpan and dates2(n) lt endpan) then begin
 plots,thisx(yy,n),thisy(yy,n),psym=8,symsize=ssize*0.5,color=0
@@ -6347,27 +6360,27 @@ endif
 
 
 if (n eq 0 and yy eq 0) then begin
-plots,+sx1,sy,color=mycol,psym=8,symsize=ssize
+plots,+sx1,sy,color=mycol,psym=8,symsize=hsize
 xyouts,+sx2,sy-ddy,color=0,'0 Ma'
 endif
 if (n eq 20 and yy eq 0) then begin
-plots,+sx1,sy-1*fy,color=mycol,psym=8,symsize=ssize
+plots,+sx1,sy-1*fy,color=mycol,psym=8,symsize=hsize
 xyouts,+sx2,sy-1*fy-ddy,color=0,'100 Ma'
 endif
 if (n eq 40 and yy eq 0) then begin
-plots,+sx1,sy-2*fy,color=mycol,psym=8,symsize=ssize
+plots,+sx1,sy-2*fy,color=mycol,psym=8,symsize=hsize
 xyouts,+sx2,sy-2*fy-ddy,color=0,'200 Ma'
 endif
 if (n eq 60 and yy eq 0) then begin
-plots,+sx1,sy-3*fy,color=mycol,psym=8,symsize=ssize
+plots,+sx1,sy-3*fy,color=mycol,psym=8,symsize=hsize
 xyouts,+sx2,sy-3*fy-ddy,color=0,'300 Ma'
 endif
 if (n eq 80 and yy eq 0) then begin
-plots,+sx1,sy-4*fy,color=mycol,psym=8,symsize=ssize
+plots,+sx1,sy-4*fy,color=mycol,psym=8,symsize=hsize
 xyouts,+sx2,sy-4*fy-ddy,color=0,'400 Ma'
 endif
 if (n eq 100 and yy eq 0) then begin
-plots,+sx1,sy-5*fy,color=mycol,psym=8,symsize=ssize
+plots,+sx1,sy-5*fy,color=mycol,psym=8,symsize=hsize
 xyouts,+sx2,sy-5*fy-ddy,color=0,'500 Ma'
 endif
 
@@ -6391,7 +6404,7 @@ device,filename='hoffscatt_'+hoffscattname(ss)+'_'+exproot(0,e)+'_lr.eps',/encap
 ; setup
 plot,thisxrefl,thisyrefl,yrange=[ymin,ymax],xrange=[xmin,xmax],xtitle=thisxtitle,ytitle=thisytitle,ystyle=1,xstyle=1,/nodata
 
-if (ss ne 1) then begin
+if (ss ne 1 and ss ne 2 and ss ne 3 and ss ne 4) then begin
 ; line best fit
 oplot,[xmin,xmax],[myscattresultl(0)+xmin*myscattresultl(1),myscattresultl(0)+xmax*myscattresultl(1)],linestyle=0
 ; display gradient
@@ -6410,11 +6423,11 @@ x=n-nstart
 xx=ndatesl-nstart
 mycol=(x)*250.0/(xx-1)
 
-if (ss ne 1) then begin
-   plots,thisxl(yy,n),thisyl(yy,n),psym=8,symsize=ssize,color=mycol
+if (ss ne 1 and ss ne 2 and ss ne 3 and ss ne 4) then begin
+   plots,thisxl(yy,n),thisyl(yy,n),psym=8,symsize=hsizelr,color=mycol
 endif else begin
    if latsvarl(yy,n) gt 50.0 then begin
-   plots,thisxl(yy,n),thisyl(yy,n),psym=8,symsize=ssize,color=mycol
+   plots,thisxl(yy,n),thisyl(yy,n),psym=8,symsize=hsizelr,color=mycol
    endif   
 endelse
 

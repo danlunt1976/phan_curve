@@ -101,7 +101,9 @@
 
 #for file in grads_time_sali_tfke_anom ; do
 
-for file in grads_time_salfx_tfke_anom ; do
+#for file in grads_time_salfx_tfke_anom ; do
+
+for file in hoffscatt_salfx-mixd_tfke_lr hoffscatt_sali-mixd_tfke_lr hoffscatt_sali-salfx_tfke_lr hoffscatt_dens-salfx_tfke_lr; do
 
 #####################################
 # FOR PAPER (CHECKED).....
