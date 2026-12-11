@@ -12,6 +12,7 @@ pro time
 ;   do_readbounds
 ;   do_clims
 ;   do_precip
+;   do_runoff
 ;   do_evap
 ;   do_ocean
 ;   do_merid
@@ -46,14 +47,12 @@ pro time
 ; *****************
 ; TO DO:
 
-; make hoffmuller plots to be area-weighted in y axis
+;;;; make hoffmuller plots to be area-weighted in y axis (not needed)
 
-; wind stress plots and correlations a la Peking (maybe not needed now
-; correlations are higher).
+;;;; wind stress plots and correlations a la Peking (maybe not needed now
+;;;; correlations are higher).
 
-; break down surface water flux into components P-E, runoff
-
-; point-point MDC
+;;;; point-point MDC (not needed for initial submission?)
   
 ; *****************
 
@@ -103,7 +102,8 @@ do_ocean=1                    ; read in ocean mld
 do_merid=0 ; read in ocean streamfunction (requires do_readlsm)
 
 do_precip=1                     ; read in model precip output (requires do_readlsm)
-do_evap=1 ; read in evap
+do_runoff=0                     ; read in runoff
+do_evap=1                       ; read in evap
 do_mfc=0 ; moisture flux convergence
 
 do_density=1 ; density
@@ -1690,7 +1690,7 @@ print,readtype(n,e),n,data_filename
 id1=ncdf_open(data_filename)
 ncdf_varget,id1,'precip_mm_srf',dummy
 ncdf_close,id1
-precip(0:nx-1,0:ny-1,n,e)=dummy*86400
+precip(0:nx-1,0:ny-1,n,e)=dummy*86400.0
 
 for j=0,ny-1 do begin
 precip_zon(j,n,e)=mean(precip(*,j,n,e))
@@ -1723,6 +1723,52 @@ endfor
 endfor
 
 endif ; end do_precip
+
+
+
+if (do_runoff eq 1) then begin
+
+runoff=fltarr(nx,ny,ndates,nexp)
+runoff_zon=fltarr(ny,ndates,nexp)
+runoff_zon_tmean=fltarr(ny,ndates,nexp)
+runoff_gbl=fltarr(ndates,nexp)
+
+
+for e=0,nexp-1 do begin
+for n=nstart,ndates-1 do begin
+
+if (readfile(n,e) eq 1) then begin
+
+if (readtype(n,e) eq 1) then begin
+data_filename=root(n,e)+'/'+expnamel(n,e)+'/climate/'+expnamel(n,e)+'a.pdclann.nc'
+endif
+if (readtype(n,e) eq 0) then begin
+data_filename=root(n,e)+'/'+expnamel(n,e)+'/'+expnamel(n,e)+'a.pdclann.nc'
+endif
+
+print,readtype(n,e),n,data_filename
+id1=ncdf_open(data_filename)
+ncdf_varget,id1,'srfRunoff_mm_srf',dummy1
+ncdf_varget,id1,'subsrfRunoff_mm_srf',dummy2
+ncdf_close,id1
+runoff(0:nx-1,0:ny-1,n,e)=(dummy1+dummy2)*86400.0
+
+for j=0,ny-1 do begin
+runoff_zon(j,n,e)=mean(runoff(*,j,n,e))
+endfor
+runoff_gbl(n,e)=total(weight_lat(*)*runoff_zon(*,n,e))
+
+endif
+endfor ; end n
+
+for j=0,ny-1 do begin
+runoff_zon_tmean(j,*,e)=mean(runoff_zon(j,*,e))
+endfor
+
+endfor
+
+endif ; end do_runoff
+
 
 
 if (do_evap eq 1) then begin
@@ -1785,7 +1831,7 @@ endif ; end do_evap
 if (do_ocean eq 1) then begin
 done_latso=0
    
-; the zonmean just looks like the ocean, because mld is zero over land!
+; the zonmean just looks like the ocean area, because mld is zero over land!
 
 mixed=fltarr(nxmax,nymax,ndates,nexp)
 mixed_zonmean=fltarr(nymax,ndates,nexp)
@@ -1800,6 +1846,19 @@ mixed_zonmean3_tmean=fltarr(nymax,ndates,nexp)
 salfx=fltarr(nxmax,nymax,ndates,nexp)
 salfx_zonmean=fltarr(nymax,ndates,nexp)
 salfx_zonmean_tmean=fltarr(nymax,ndates,nexp)
+
+pmefx=fltarr(nxmax,nymax,ndates,nexp)
+pmefx_zonmean=fltarr(nymax,ndates,nexp)
+pmefx_zonmean_tmean=fltarr(nymax,ndates,nexp)
+
+runfx=fltarr(nxmax,nymax,ndates,nexp)
+runfx_zonmean=fltarr(nymax,ndates,nexp)
+runfx_zonmean_tmean=fltarr(nymax,ndates,nexp)
+
+totfx=fltarr(nxmax,nymax,ndates,nexp)
+totfx_zonmean=fltarr(nymax,ndates,nexp)
+totfx_zonmean_tmean=fltarr(nymax,ndates,nexp)
+
 
 for e=0,nexp-1 do begin
 for n=nstart,ndates-1 do begin
@@ -1824,6 +1883,21 @@ ncdf_varget,id1,'srfSalFlux_mm_uo',dummy
 dummy[where(dummy gt 1e10)]=!VALUES.F_NAN
 salfx(0:nxmax-1,0:nymax-1,n,e)=-1*dummy
 endif
+
+if (readfile_os(n,e) eq 1) then begin
+ncdf_varget,id1,'PLE_mm_uo',dummy
+dummy[where(dummy gt 1e10)]=!VALUES.F_NAN
+pmefx(0:nxmax-1,0:nymax-1,n,e)=-1*dummy*86400.0
+endif
+
+if (readfile_os(n,e) eq 1) then begin
+ncdf_varget,id1,'outflow_mm_uo',dummy
+dummy[where(dummy gt 1e10)]=!VALUES.F_NAN
+runfx(0:nxmax-1,0:nymax-1,n,e)=-1*dummy*86400.0
+endif
+
+totfx(0:nxmax-1,0:nymax-1,n,e)=pmefx(0:nxmax-1,0:nymax-1,n,e)+runfx(0:nxmax-1,0:nymax-1,n,e)
+
 
 ;print,'i am here',e,n
 if (done_latso eq 0) then begin
@@ -1863,6 +1937,9 @@ endif else begin
 endelse
 
 salfx_zonmean(j,n,e)=mean(salfx(*,j,n,e),/nan)
+pmefx_zonmean(j,n,e)=mean(pmefx(*,j,n,e),/nan)
+runfx_zonmean(j,n,e)=mean(runfx(*,j,n,e),/nan)
+totfx_zonmean(j,n,e)=mean(totfx(*,j,n,e),/nan)
 
 
 endfor ; end j lats
@@ -1875,6 +1952,9 @@ for j=0,ny-1 do begin
    mixed_zonmean2_tmean(j,*,e)=mean(mixed_zonmean2(j,*,e),/nan)
    mixed_zonmean3_tmean(j,*,e)=mean(mixed_zonmean3(j,*,e),/nan)
    salfx_zonmean_tmean(j,*,e)=mean(salfx_zonmean(j,*,e),/nan)
+   pmefx_zonmean_tmean(j,*,e)=mean(pmefx_zonmean(j,*,e),/nan)
+   runfx_zonmean_tmean(j,*,e)=mean(runfx_zonmean(j,*,e),/nan)
+   totfx_zonmean_tmean(j,*,e)=mean(totfx_zonmean(j,*,e),/nan)
 endfor
 
 endfor ; end e
@@ -5581,7 +5661,7 @@ ndatesl=12
 for e=0,nexp-1 do begin
 if (readfile(0,e) eq 1 or readfile_o(0,e) eq 1) then begin
    
-   nhoff=23
+   nhoff=26
    hoffnames=strarr(nhoff)
    hoffnames(*)='x'
    if (do_clims eq 1) then hoffnames(0)='temp' ; temperature
@@ -5606,7 +5686,10 @@ if (readfile(0,e) eq 1 or readfile_o(0,e) eq 1) then begin
    if (do_ocean eq 1) then hoffnames(19)='mixds' ; mixed-layer depth
    if (do_density eq 1) then hoffnames(20)='dens' ; density
    if (do_density eq 1) then hoffnames(21)='sali' ; salinity
-   if (do_ocean eq 1) then hoffnames(22)='salfx' ; surface salinity flux
+   if (do_ocean eq 1) then hoffnames(22)='salfx'  ; surface salinity flux
+   if (do_ocean eq 1) then hoffnames(23)='pmefx'  ; surface pme flux
+   if (do_ocean eq 1) then hoffnames(24)='runfx'  ; surface runoff flux
+   if (do_ocean eq 1) then hoffnames(25)='totfx'  ; surface total water flux   
 
    
 if (do_hoff_scatt eq 1) then begin
@@ -6128,6 +6211,65 @@ mytickv=[-1,0,1]
 endif
 endif
 
+if (hoffnames(v) eq 'pmefx') then begin
+mylats=lats
+if (bb eq 0) then begin
+nlevv=11
+maxv=5.5
+minv=-5.5
+myvar=reverse(pmefx_zonmean(*,*,e))
+xlab='Zonal mean p-e flux [mm/day]'
+mytickv=[-5,0,5]
+endif
+if (bb eq 1) then begin
+nlevv=12
+maxv=2.2
+minv=-2.2
+myvar=reverse(pmefx_zonmean(*,*,e)-pmefx_zonmean_tmean(*,*,e))
+xlab='Zonal mean p-e flux anomaly [mm/day]'
+mytickv=[-2,0,2]
+endif
+endif
+
+if (hoffnames(v) eq 'runfx') then begin
+mylats=lats
+if (bb eq 0) then begin
+nlevv=11
+maxv=5.5
+minv=-5.5
+myvar=reverse(runfx_zonmean(*,*,e))
+xlab='Zonal mean runoff flux [mm/day]'
+mytickv=[-5,0,5]
+endif
+if (bb eq 1) then begin
+nlevv=12
+maxv=2.2
+minv=-2.2
+myvar=reverse(runfx_zonmean(*,*,e)-runfx_zonmean_tmean(*,*,e))
+xlab='Zonal mean runoff flux anomaly [mm/day]'
+mytickv=[-2,0,2]
+endif
+endif
+
+if (hoffnames(v) eq 'totfx') then begin
+mylats=lats
+if (bb eq 0) then begin
+nlevv=11
+maxv=5.5
+minv=-5.5
+myvar=reverse(totfx_zonmean(*,*,e))
+xlab='Zonal mean water flux [mm/day]'
+mytickv=[-5,0,5]
+endif
+if (bb eq 1) then begin
+nlevv=12
+maxv=2.2
+minv=-2.2
+myvar=reverse(totfx_zonmean(*,*,e)-totfx_zonmean_tmean(*,*,e))
+xlab='Zonal mean water flux anomaly [mm/day]'
+mytickv=[-2,0,2]
+endif
+endif
 
 nxia=size(mylats)
 nxi=nxia(1)
