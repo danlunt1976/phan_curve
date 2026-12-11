@@ -48,9 +48,8 @@ pro time
 
 ; make hoffmuller plots to be area-weighted in y axis
 
-; change mixed layer depth to use Nan
-
-; wind stress plots and correlations a la Peking
+; wind stress plots and correlations a la Peking (maybe not needed now
+; correlations are higher).
 
 ; break down surface water flux into components P-E, runoff
 
@@ -1790,6 +1789,7 @@ done_latso=0
 
 mixed=fltarr(nxmax,nymax,ndates,nexp)
 mixed_zonmean=fltarr(nymax,ndates,nexp)
+mixed_zonmean_tmean=fltarr(nymax,ndates,nexp)
 mixed_zonmax=fltarr(nymax,ndates,nexp)
 mixed_zonmax2=fltarr(nymax,ndates,nexp)
 mixed_zonmean2=fltarr(nymax,ndates,nexp)
@@ -1816,7 +1816,9 @@ endif
 print,readtype(n,e),n,data_filename
 id1=ncdf_open(data_filename)
 ncdf_varget,id1,'mixLyrDpth_mm_uo',dummy
+dummy[where(maskso(*,*,n) eq 0)]=!VALUES.F_NAN
 mixed(0:nxmax-1,0:nymax-1,n,e)=dummy
+
 if (readfile_os(n,e) eq 1) then begin
 ncdf_varget,id1,'srfSalFlux_mm_uo',dummy
 dummy[where(dummy gt 1e10)]=!VALUES.F_NAN
@@ -1837,17 +1839,19 @@ ncdf_close,id1
 ntv=5
 for j=0,nymax-1 do begin
 
-mixed_zonmean(j,n,e)=mean(mixed(*,j,n,e))
-mixed_zonmax(j,n,e)=max(mixed(*,j,n,e))
+mixed_zonmean(j,n,e)=mean(mixed(*,j,n,e),/nan)
+mixed_zonmax(j,n,e)=max(mixed(*,j,n,e),/nan)
 
 sorted_indices=reverse(sort(mixed(*,j,n,e)))
 top_ntv_values=mixed[sorted_indices(0:ntv-1),j,n,e]
-mixed_zonmax2(j,n,e)=mean(top_ntv_values)
+mixed_zonmax2(j,n,e)=mean(top_ntv_values,/nan)
 
 my_msk=mean(maskso(*,j,n))
+; note that now we use NAN in the mixed-layer depth, zonmean2 (and
+; zonmean3?) no longer make sense
 if (my_msk ne 0) then begin
-   mixed_zonmean2(j,n,e)=mean(mixed(*,j,n,e))/mean(maskso(*,j,n))
-   mixed_zonmean3(j,n,e)=mean(mixed(*,j,n,e))/mean(maskso(*,j,n))
+   mixed_zonmean2(j,n,e)=mean(mixed(*,j,n,e),/nan)/mean(maskso(*,j,n))
+   mixed_zonmean3(j,n,e)=mean(mixed(*,j,n,e),/nan)/mean(maskso(*,j,n))
    mixed_zonmean3(j,n,e)=mixed_zonmean3(j,n,e)* $
                          (mixed_zonmean3(j,n,e) gt 50)
    mixed_zonmean3(j,n,e)=mixed_zonmean3(j,n,e)* $ 
@@ -1867,6 +1871,7 @@ endif  ; end if readfile
 endfor                          ; end n
 
 for j=0,ny-1 do begin
+   mixed_zonmean_tmean(j,*,e)=mean(mixed_zonmean(j,*,e),/nan)   
    mixed_zonmean2_tmean(j,*,e)=mean(mixed_zonmean2(j,*,e),/nan)
    mixed_zonmean3_tmean(j,*,e)=mean(mixed_zonmean3(j,*,e),/nan)
    salfx_zonmean_tmean(j,*,e)=mean(salfx_zonmean(j,*,e),/nan)
@@ -2012,19 +2017,19 @@ ntv2=5
 sortvect=thisdata(ny-nmxl:ny-1,n)
 sorted_indices=reverse(sort(sortvect))
 top_ntv2_values=sortvect[sorted_indices(0:ntv2-1)]
-mixed_time_nh(n,e,nn)=mean(top_ntv2_values)
+mixed_time_nh(n,e,nn)=mean(top_ntv2_values,/nan)
 
 if (nn ne 4) then begin
 sortvect=thisdata(0:nmxl-1,n)
 sorted_indices=reverse(sort(sortvect)) ; sort (biggest numbers first)
 top_ntv2_values=sortvect[sorted_indices(0:ntv2-1)]
-mixed_time_sh(n,e,nn)=mean(top_ntv2_values)
+mixed_time_sh(n,e,nn)=mean(top_ntv2_values,/nan)
 endif
 if (nn eq 4) then begin
 sortvect=thisdata(0:nmxl-1,n)
 sorted_indices=sort(sortvect) ; sort (smallest numbers first)
 top_ntv2_values=sortvect[sorted_indices(0:ntv2-1)]
-mixed_time_sh(n,e,nn)=mean(top_ntv2_values)
+mixed_time_sh(n,e,nn)=mean(top_ntv2_values,/nan)
 endif
 
 
@@ -5741,7 +5746,8 @@ if (bb eq 0) then begin
 nlevv=31
 maxv=150
 minv=0
-myvar=reverse(mixed_zonmean2(*,*,e))
+;myvar=reverse(mixed_zonmean2(*,*,e))
+myvar=reverse(mixed_zonmean(*,*,e))
 xlab='Mixed layer depth [m]'
 mytickv=[0,50,100,150]
 endif
@@ -5749,7 +5755,8 @@ if (bb eq 1) then begin
 nlevv=12
 maxv=55
 minv=-55
-myvar=reverse(mixed_zonmean2(*,*,e)-mixed_zonmean2_tmean(*,*,e))
+;myvar=reverse(mixed_zonmean2(*,*,e)-mixed_zonmean2_tmean(*,*,e))
+myvar=reverse(mixed_zonmean(*,*,e)-mixed_zonmean_tmean(*,*,e))
 xlab='Mixed layer depth anomaly [m]'
 mytickv=[-50,0,50]
 endif
