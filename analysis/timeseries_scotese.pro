@@ -1927,7 +1927,7 @@ if (my_msk ne 0) then begin
    mixed_zonmean2(j,n,e)=mean(mixed(*,j,n,e),/nan)/mean(maskso(*,j,n))
    mixed_zonmean3(j,n,e)=mean(mixed(*,j,n,e),/nan)/mean(maskso(*,j,n))
    mixed_zonmean3(j,n,e)=mixed_zonmean3(j,n,e)* $
-                         (mixed_zonmean3(j,n,e) gt 50)
+                         (mixed_zonmean3(j,n,e) gt 50.0)
    mixed_zonmean3(j,n,e)=mixed_zonmean3(j,n,e)* $ 
                          ( (float(lats_ocn(j) ge 0)) - (float(lats_ocn(j) lt 0)) )
 
@@ -5658,6 +5658,8 @@ ndatesl=12
 
 ; Temp grads Hoffmuller plot
 
+highlat=50.0
+
 for e=0,nexp-1 do begin
 if (readfile(0,e) eq 1 or readfile_o(0,e) eq 1) then begin
    
@@ -5693,7 +5695,7 @@ if (readfile(0,e) eq 1 or readfile_o(0,e) eq 1) then begin
 
    
 if (do_hoff_scatt eq 1) then begin
-nhoffscatt=6
+nhoffscatt=10
 latsvar=fltarr(ny,ndates)
 latsvarl=fltarr(nyl,ndatesl)
 hoffscattvarx=fltarr(ny,ndates,nhoffscatt)
@@ -5708,8 +5710,22 @@ hoffscattmaxy=fltarr(nhoffscatt)
 hoffscattminy=fltarr(nhoffscatt)
 hoffscattnx=intarr(nhoffscatt)
 hoffscattny=intarr(nhoffscatt)
-hoffscattnx(*)=[17,22,21,21,20,16]
-hoffscattny(*)=[14,3,3,22,22,17]
+hoffscatthl=intarr(nhoffscatt)
+hoffscattnx(*)=[17,22,21,22,20,16,20,21,24,17]
+hoffscattny(*)=[14,3,3,21,22,17,3,20,22,24]
+hoffscatthl(*)=[0,1,1,1,1,1,1,1,1,1]
+; maskan-preca
+; salfx-mixd
+; sali-mixd
+; salfx-sali
+; dens-salfx
+; maska-maskan
+; dens-mixd
+; sali-dens
+; runfx-salfx
+; maskan-runfx
+
+
 hoffscattname=strarr(nhoffscatt)
 for h=0,nhoffscatt-1 do begin
 hoffscattname(h)=hoffnames(hoffscattnx(h))+'-'+hoffnames(hoffscattny(h))
@@ -6453,8 +6469,8 @@ print,mycorrelate
 myscattresultl=linfit( thisxrefl(where(finite(thisyrefl*thisxrefl))),thisyrefl(where(finite(thisyrefl*thisxrefl))),sigma=myscattsigmal)
 mycorrelatel=correlate(thisxrefl(where(finite(thisyrefl*thisxrefl))),thisyrefl(where(finite(thisyrefl*thisxrefl))))
 
-myscattresultlhl=linfit( thisxrefl(where(finite(thisyrefl*thisxrefl) and abs(latsvarrefl) gt 50.0)),thisyrefl(where(finite(thisyrefl*thisxrefl) and abs(latsvarrefl) gt 50.0)),sigma=myscattsigmal)
-mycorrelatelhl=correlate(thisxrefl(where(finite(thisyrefl*thisxrefl) and abs(latsvarrefl) gt 50.0)),thisyrefl(where(finite(thisyrefl*thisxrefl) and abs(latsvarrefl) gt 50.0)))
+myscattresultlhl=linfit( thisxrefl(where(finite(thisyrefl*thisxrefl) and abs(latsvarrefl) gt highlat)),thisyrefl(where(finite(thisyrefl*thisxrefl) and abs(latsvarrefl) gt highlat)),sigma=myscattsigmal)
+mycorrelatelhl=correlate(thisxrefl(where(finite(thisyrefl*thisxrefl) and abs(latsvarrefl) gt highlat)),thisyrefl(where(finite(thisyrefl*thisxrefl) and abs(latsvarrefl) gt highlat)))
 
 ;myscattresult2=linfit(thisx(where(dates2 le begpan or dates2 ge endpan)),thisy(where(dates2 le begpan or dates2 ge endpan)),sigma=myscattsigma2)
 ;print,'myscattresult2:',myscattresult2(1)
@@ -6484,7 +6500,7 @@ endif
 ;xyouts,xmin+(xmax-xmin)*0.1,ymin+(ymax-ymin)*0.9,'gradient (all)='+strtrim(string(myscattresult(1),format=myformat),2)+' mm/day/K',size=0.5
 ;oplot,[xmin+(xmax-xmin)*0.03,xmin+(xmax-xmin)*0.08],[ymin+(ymax-ymin)*0.9,ymin+(ymax-ymin)*0.9],linestyle=0
 ; display correlation
-xyouts,xmin+(xmax-xmin)*0.1,ymin+(ymax-ymin)*0.9,'r='+strtrim(string(mycorrelate,format=myformat),2),size=0.5
+xyouts,xmin+(xmax-xmin)*0.1,ymin+(ymax-ymin)*0.9,'Pearson r='+strtrim(string(mycorrelate,format=myformat),2),size=0.5
 if (ss eq -1) then begin
 xyouts,xmin+[xmax-xmin]*0.1,ymin+[ymax-ymin]*0.85,'gradient (non-Pangea)='+strtrim(string(myscattresult2(1),format=myformat),2)+' mm/day/K',size=0.5
 oplot,[xmin+(xmax-xmin)*0.03,xmin+(xmax-xmin)*0.08],[ymin+(ymax-ymin)*0.85,ymin+(ymax-ymin)*0.85],linestyle=1
@@ -6553,15 +6569,17 @@ device,filename='hoffscatt_'+hoffscattname(ss)+'_'+exproot(0,e)+'_lr.eps',/encap
 ; setup
 plot,thisxrefl,thisyrefl,yrange=[ymin,ymax],xrange=[xmin,xmax],xtitle=thisxtitle,ytitle=thisytitle,ystyle=1,xstyle=1,/nodata
 
-if (ss ne 1 and ss ne 2 and ss ne 3 and ss ne 4) then begin
+;if (ss ne 1 and ss ne 2 and ss ne 3 and ss ne 4) then begin
+if (hoffscatthl(ss) eq 0) then begin
 ; line best fit
 oplot,[xmin,xmax],[myscattresultl(0)+xmin*myscattresultl(1),myscattresultl(0)+xmax*myscattresultl(1)],linestyle=0
 ; display gradient
-xyouts,xmin+(xmax-xmin)*0.1,ymin+(ymax-ymin)*0.9,'r='+strtrim(string(mycorrelatel,format=myformat),2),size=0.5
+xyouts,xmin+(xmax-xmin)*0.1,ymin+(ymax-ymin)*0.9,'Pearson r='+strtrim(string(mycorrelatel,format=myformat),2),size=0.5
 endif else begin
-oplot,[xmin,xmax],[myscattresultlhl(0)+xmin*myscattresultlhl(1),myscattresultlhl(0)+xmax*myscattresultlhl(1)],linestyle=0
-; display gradient
-xyouts,xmin+(xmax-xmin)*0.1,ymin+(ymax-ymin)*0.9,'r='+strtrim(string(mycorrelatelhl,format=myformat),2),size=0.5
+oplot,[xmin,xmax],[myscattresultlhl(0)+xmin*myscattresultlhl(1),myscattresultlhl(0)+xmax*myscattresultlhl(1)],linestyle=2,thick=0.1
+; display gradient and intercept
+xyouts,xmin+(xmax-xmin)*0.1,ymin+(ymax-ymin)*0.9,'Pearson r='+strtrim(string(mycorrelatelhl,format=myformat),2),size=0.5
+xyouts,xmin+(xmax-xmin)*0.1,ymin+(ymax-ymin)*0.85,'intercept='+strtrim(string(myscattresultlhl(0),format=myformat),2),size=0.5
 endelse
 
 
@@ -6572,10 +6590,11 @@ x=n-nstart
 xx=ndatesl-nstart
 mycol=(x)*250.0/(xx-1)
 
-if (ss ne 1 and ss ne 2 and ss ne 3 and ss ne 4) then begin
+;if (ss ne 1 and ss ne 2 and ss ne 3 and ss ne 4) then begin
+if (hoffscatthl(ss) eq 0) then begin
    plots,thisxl(yy,n),thisyl(yy,n),psym=8,symsize=hsizelr,color=mycol
 endif else begin
-   if latsvarl(yy,n) gt 50.0 then begin
+   if abs(latsvarl(yy,n)) gt highlat then begin
    plots,thisxl(yy,n),thisyl(yy,n),psym=8,symsize=hsizelr,color=mycol
    endif   
 endelse
