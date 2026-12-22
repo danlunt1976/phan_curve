@@ -103,7 +103,7 @@
 
 #for file in grads_time_salfx_tfke_anom ; do
 
-for file in hoffscatt_salfx-mixd_tfke_lr hoffscatt_sali-mixd_tfke_lr hoffscatt_sali-salfx_tfke_lr hoffscatt_dens-salfx_tfke_lr; do
+#for file in hoffscatt_salfx-mixd_tfke_lr hoffscatt_sali-mixd_tfke_lr hoffscatt_sali-salfx_tfke_lr hoffscatt_dens-salfx_tfke_lr; do
 
 #####################################
 # FOR PAPER (CHECKED).....
@@ -112,7 +112,7 @@ for file in hoffscatt_salfx-mixd_tfke_lr hoffscatt_sali-mixd_tfke_lr hoffscatt_s
 #for file in clim_temp_fin_time ; do
 #for file in forctemps_time_3 ; do
 #for file in scatt_gmst-prec_tfks ; do
-
+for file in co2_time_2 ; do
 
 #convert -flatten ${file}.eps ${file}.png
     

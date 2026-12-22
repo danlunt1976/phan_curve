@@ -47,6 +47,13 @@ pro time
 ; *****************
 ; TO DO:
 
+; Make an inferred-CO2, original, and constant CO2 plot
+; give actual phan-mean GMST for ensc and ensa
+; TOA of ENSc
+; plot of difference in ensa versus ensb temp and precip and mixed.
+; check all plots are ensb, especially forcing-feedback
+ 
+  
 ;;;; make hoffmuller plots to be area-weighted in y axis (not needed)
 
 ;;;; wind stress plots and correlations a la Peking (maybe not needed now
@@ -94,26 +101,26 @@ do_clims=1 ; read in model temperature output
 do_readbounds=1 ; read in mask and ice
   do_readlsm=1 ; read in lsm
     do_lsm_plot=0               ; plot prescribed land area
-  do_readice=0                  ; read ice
+  do_readice=1                  ; read ice
     do_ice_plot=0 ; plot prescribed ice sheets
 
 do_solar_plot=0 ; plot prescribed solar forcing (from .dat file)
-do_ocean=1                    ; read in ocean mld
+do_ocean=0                    ; read in ocean mld
 do_merid=0 ; read in ocean streamfunction (requires do_readlsm)
 
-do_precip=1                     ; read in model precip output (requires do_readlsm)
+do_precip=0                     ; read in model precip output (requires do_readlsm)
 do_runoff=0                     ; read in runoff
-do_evap=1                       ; read in evap
+do_evap=0                       ; read in evap
 do_mfc=0 ; moisture flux convergence
 
-do_density=1 ; density
+do_density=0 ; density
 
 do_temp_plot=0 ; global mean from proxies
 
-do_readsolar=0                  ; read solar forcing and albedo from first simulation
-  do_ff_model=0 ; forcing/feedback model (requires do_clims, do_readbounds, do_readlsm, do_readice, do_readsolar??x)     
-    do_co2_plot=0 ; prescribed co2 (requires do_ff_model)
-    do_co2_inferred=0 ; inferred and constant co2 (requires do_ff_model)
+do_readsolar=1                  ; read solar forcing and albedo from first simulation
+  do_ff_model=1 ; forcing/feedback model (requires do_clims, do_readbounds, do_readlsm, do_readice, do_readsolar??x)     
+    do_co2_plot=1 ; prescribed co2 (requires do_ff_model and do_co2_inferred)
+    do_co2_inferred=1 ; inferred and constant co2 (requires do_ff_model)
 
     do_forcings_plot=0 ; prescribed forcings in Wm-2 (requires ff_model)
     do_forctemps_plot=0 ; prescribed forcings in oC (requires ff_model)
@@ -127,8 +134,8 @@ do_polamp_plot=0 ;  plot polamp
 do_scattemp_plot=0
 do_climsens_plot=0
 do_ess_plot=0
-do_hoff_plots=1 ; hoffmuller plot
-  do_hoff_scatt=1 ; hoffmuller scatter plot
+do_hoff_plots=0 ; hoffmuller plot
+  do_hoff_scatt=0 ; hoffmuller scatter plot
 do_reg_plots=0                  ; regional plots
 
 do_ebm=0 ; EBM model
@@ -201,7 +208,7 @@ nstart=0
 
 ;;;;
 ensname=strarr(nexp)
-ensname(*)=['','','','','ENS!Dvar-FCO2!N','ENS!Dvar!N','','','','','constCO2old','constCO2new']
+ensname(*)=['','','','','ENS!Dfos!N','ENS!Dsco!N','','','','','constCO2old','ENS!Dcon!N']
 ;;;;
 
 ;;;;
@@ -4436,6 +4443,10 @@ endif ; end if do_temp_plot
 
 if (do_co2_plot eq 1) then begin
 
+mycot=0
+mycou=210
+mycoc=60
+   
 for t=0,2 do begin
 
 device,filename='co2_time_'+strtrim(t,2)+'.eps',/encapsulate,/color,set_font='Helvetica',xsize=7,ysize=5,/inches
@@ -4455,8 +4466,8 @@ topbar=ymin+(ymax-ymin)*33.0/35.0
 dtopbar=(ymax-ymin)*0.6/35.0
 
 plot,dates2,co2,yrange=[ymin,ymax],xrange=[xmin,xmax],xtitle='Myrs BP',ytitle='CO!D2!N [ppmv]',ystyle=1,xstyle=1,color=0,/nodata,YTICKFORMAT='(F6.0)'
-oplot,dates2,co2,color=50
-plots,dates2,co2,psym=8,symsize=0.5,color=50
+oplot,dates2,co2,color=mycou,thick=2
+plots,dates2,co2,psym=8,symsize=0.2,color=mycou
 
 if (t eq 1) then begin
 oplot,dates2,co2_inf,color=250
@@ -4465,8 +4476,14 @@ plots,dates2,co2_inf_1m,color=0,psym=8,symsize=0.5
 endif
 
 if (t eq 2) then begin
-oplot,dates2,co2_inf_1m,color=0,thick=5
-plots,dates2,co2_inf_1m,color=0,psym=8,symsize=0.5
+oplot,dates2,co2_inf_1m,color=mycot,thick=5
+plots,dates2,co2_inf_1m,color=mycot,psym=8,symsize=0.5
+
+co2_con_1m_mean=co2_con_1m
+co2_con_1m_mean(*)=mean(co2_con_1m)
+oplot,dates2,co2_con_1m_mean,color=mycoc,thick=2
+plots,dates2,co2_con_1m_mean,color=mycoc,psym=8,symsize=0.2
+
 endif
 
 tvlct,r_cgmw,g_cgmw,b_cgmw
@@ -4488,12 +4505,18 @@ corr1=-50
 myy=ymin+(ymax-ymin)*0.9
 dy1=(ymax-ymin)/200
 dy2=(ymax-ymin)/20
-oplot,[-150,-120]+corr1,[myy,myy],color=50
-xyouts,-100+corr1,myy-dy1,'prescribed CO!D2', charsize=0.7
+
+oplot,[-150,-120]+corr1,[myy,myy],color=mycot,thick=5
+xyouts,-100+corr1,myy-dy1,'prescribed CO!D2!N, '+ensname(pt), charsize=0.7
+
 if (t eq 1 or t eq 2) then begin
-oplot,[-150,-120]+corr1,[myy-dy2,myy-dy2], color=0,thick=5
-xyouts,-100+corr1,myy-dy2-dy1,'inferred CO!D2', charsize=0.7
+oplot,[-150,-120]+corr1,[myy-dy2,myy-dy2], color=mycou,thick=2
+xyouts,-100+corr1,myy-dy2-dy1,'prescribed CO!D2!N, '+ensname(pe), charsize=0.7
+
+oplot,[-150,-120]+corr1,[myy-dy2*2,myy-dy2*2], color=mycoc,thick=2
+xyouts,-100+corr1,myy-dy2*2-dy1,'prescribed CO!D2!N, '+ensname(pc), charsize=0.7
 endif
+
 if (t eq 1) then begin
 oplot,[-150,-120]+corr1,[myy-dy2*2,myy-dy2*2], color=250
 xyouts,-100+corr1,myy-dy2*2-dy1,'inferred CO!D2!N (alternate)', charsize=0.7
